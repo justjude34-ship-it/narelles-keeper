@@ -11,7 +11,6 @@
   let listening = false;
   let voicesReady = false;
 
-  // ---------- Storage ----------
   function load() {
     try { meds = JSON.parse(localStorage.getItem(STORAGE_MEDS) || "[]"); } catch (e) { meds = []; }
     try { taken = JSON.parse(localStorage.getItem(STORAGE_TAKEN) || "{}"); } catch (e) { taken = {}; }
@@ -38,7 +37,6 @@
     saveTaken();
   }
 
-  // ---------- Speech ----------
   function ensureVoices(cb) {
     if (!window.speechSynthesis) return cb(null);
     const v = speechSynthesis.getVoices();
@@ -47,7 +45,7 @@
       voicesReady = true;
       cb(speechSynthesis.getVoices());
     };
-    setTimeout(() => cb(speechSynthesis.getVoices()), 300);
+    setTimeout(() => cb(speechSynthesis.getVoices()), 400);
   }
 
   function pickVoice(voices) {
@@ -66,18 +64,35 @@
   }
 
   function speak(text) {
-    if (!text || !window.speechSynthesis) return;
+    if (!text || !window.speechSynthesis) {
+      setStatus("This phone can't speak yet \u2014 check Text-to-speech settings.");
+      return;
+    }
+    try { speechSynthesis.resume(); } catch (e) {}
     ensureVoices(function (voices) {
       try { speechSynthesis.cancel(); } catch (e) {}
       const u = new SpeechSynthesisUtterance(text);
-      u.rate = 0.92;
-      u.pitch = 1.05;
+      u.rate = 0.9;
+      u.pitch = 1.0;
       u.volume = 1;
       const voice = pickVoice(voices);
       if (voice) { u.voice = voice; u.lang = voice.lang || "en-AU"; }
       else u.lang = "en-AU";
-      u.onerror = function () { setStatus("Ara tried to speak — check volume and Text-to-speech settings."); };
-      try { speechSynthesis.speak(u); } catch (e) { setStatus("Speech failed — check phone volume."); }
+      u.onstart = function () { setStatus("Ara is speaking\u2026"); };
+      u.onend = function () { setStatus("Tap Talk to Ara, then speak."); };
+      u.onerror = function (ev) {
+        setStatus("Speech problem (" + (ev.error || "unknown") + ") \u2014 check volume and Text-to-speech.");
+      };
+      try {
+        speechSynthesis.speak(u);
+        setTimeout(function () {
+          if (!speechSynthesis.speaking) {
+            try { speechSynthesis.speak(u); } catch (e) {}
+          }
+        }, 250);
+      } catch (e) {
+        setStatus("Speech failed \u2014 check phone volume and Text-to-speech.");
+      }
     });
   }
 
@@ -98,12 +113,6 @@
     else el.hidden = true;
   }
 
-  // ---------- Recognition ----------
-  function getRecognition() {
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    return SR ? new SR() : null;
-  }
-
   function startListening() {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) { setStatus("Voice input isn't available in this browser."); return; }
@@ -117,8 +126,8 @@
 
     recognition.onstart = function () {
       listening = true;
-      setStatus("I'm listening — speak when you're ready.");
-      document.getElementById("btn-talk").textContent = "Listening… tap to stop";
+      setStatus("I'm listening \u2014 speak when you're ready.");
+      document.getElementById("btn-talk").textContent = "Listening\u2026 tap to stop";
     };
     recognition.onresult = function (e) {
       const text = (e.results[0] && e.results[0][0] && e.results[0][0].transcript) || "";
@@ -184,14 +193,14 @@
     }
 
     if (/thank/.test(lower)) { showReply("You're so welcome, Narelle. I'm here with you."); return; }
-    if (/(hurt|pain)/.test(lower)) { showReply("I'm sorry you're hurting. Rest when you need to — I'm right here."); return; }
-    if (/(tired|sad|lonely|worried|anxious)/.test(lower)) { showReply("That sounds hard. You're not alone — Ara is with you."); return; }
+    if (/(hurt|pain)/.test(lower)) { showReply("I'm sorry you're hurting. Rest when you need to \u2014 I'm right here."); return; }
+    if (/(tired|sad|lonely|worried|anxious)/.test(lower)) { showReply("That sounds hard. You're not alone \u2014 Ara is with you."); return; }
     if (/(hello|hi ara|good morning|good afternoon|good evening)/.test(lower)) {
       showReply("Hello, Narelle. It's lovely to hear you. How can I help?");
       return;
     }
 
-    showReply('I heard you. Try "what\'s next", "I took …", or "go to medicines". I\'m here.');
+    showReply('I heard you. Try "what\'s next", "I took \u2026", or "go to medicines". I\'m here.');
   }
 
   function tryMarkTaken(lower) {
@@ -200,11 +209,7 @@
         const times = (m.times || []).filter(t => !isTaken(m.id, t));
         if (!times.length) return m.name + " is already marked taken for today.";
         const now = new Date().getHours() * 60 + new Date().getMinutes();
-        times.sort((a, b) => {
-          const da = Math.abs(timeToMins(a) - now);
-          const db = Math.abs(timeToMins(b) - now);
-          return da - db;
-        });
+        times.sort((a, b) => Math.abs(timeToMins(a) - now) - Math.abs(timeToMins(b) - now));
         const t = times[0];
         setTaken(m.id, t, true);
         renderToday();
@@ -279,17 +284,17 @@
     const na = document.getElementById("next-appt");
     const nextM = getNextMed();
     if (!meds.length) nm.textContent = "No medicines yet";
-    else if (nextM) nm.textContent = (nextM.past ? "Still due · " : "Next · ") + nextM.med.name + " at " + formatTime(nextM.time);
+    else if (nextM) nm.textContent = (nextM.past ? "Still due \u00b7 " : "Next \u00b7 ") + nextM.med.name + " at " + formatTime(nextM.time);
     else nm.textContent = "All done for today";
 
     const nextA = getNextAppt();
     if (!appts.length) na.textContent = "Nothing booked yet";
-    else if (nextA) na.textContent = formatDate(nextA.date) + " · " + formatTime(nextA.time) + (nextA.doctor ? " · " + nextA.doctor : "");
+    else if (nextA) na.textContent = formatDate(nextA.date) + " \u00b7 " + formatTime(nextA.time) + (nextA.doctor ? " \u00b7 " + nextA.doctor : "");
     else na.textContent = "No upcoming appointments";
 
     const h = new Date().getHours();
     const greet = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
-    document.getElementById("greeting").textContent = greet + ", " + NAME + " — it's Ara";
+    document.getElementById("greeting").textContent = greet + ", " + NAME + " \u2014 it's Ara";
   }
 
   function renderMeds() {
@@ -301,8 +306,8 @@
     }
     meds.forEach(m => {
       const li = document.createElement("li");
-      const times = (m.times || []).map(t => formatTime(t) + (isTaken(m.id, t) ? " ✓" : "")).join(", ");
-      li.innerHTML = '<div><strong>' + escapeHtml(m.name) + '</strong><br><small>' + escapeHtml(m.dose || "") + (times ? " · " + times : "") + '</small></div>';
+      const times = (m.times || []).map(t => formatTime(t) + (isTaken(m.id, t) ? " \u2713" : "")).join(", ");
+      li.innerHTML = '<div><strong>' + escapeHtml(m.name) + '</strong><br><small>' + escapeHtml(m.dose || "") + (times ? " \u00b7 " + times : "") + '</small></div>';
       const btns = document.createElement("div");
       const edit = document.createElement("button");
       edit.className = "btn btn-ghost";
@@ -328,7 +333,7 @@
     }
     appts.slice().sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)).forEach(a => {
       const li = document.createElement("li");
-      li.innerHTML = '<div><strong>' + escapeHtml(a.doctor || "Appointment") + '</strong><br><small>' + formatDate(a.date) + " · " + formatTime(a.time) + (a.place ? " · " + escapeHtml(a.place) : "") + '</small></div>';
+      li.innerHTML = '<div><strong>' + escapeHtml(a.doctor || "Appointment") + '</strong><br><small>' + formatDate(a.date) + " \u00b7 " + formatTime(a.time) + (a.place ? " \u00b7 " + escapeHtml(a.place) : "") + '</small></div>';
       const btns = document.createElement("div");
       const edit = document.createElement("button");
       edit.className = "btn btn-ghost";
@@ -428,8 +433,12 @@
       b.addEventListener("click", () => showPanel(b.dataset.panel));
     });
     document.getElementById("btn-talk").addEventListener("click", function () {
-      speak(" ");
+      speak("Hello, Narelle. I'm listening.");
       startListening();
+    });
+    const testBtn = document.getElementById("btn-test-voice");
+    if (testBtn) testBtn.addEventListener("click", function () {
+      speak("Hello Narelle. This is Ara. Can you hear me?");
     });
     document.getElementById("btn-add-med").addEventListener("click", () => openMedForm(null));
     document.getElementById("btn-add-appt").addEventListener("click", () => openApptForm(null));
