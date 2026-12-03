@@ -1,4 +1,4 @@
-const CACHE = "narelles-keeper-v30";
+const CACHE = "narelles-keeper-v31";
 const ASSETS = [
   "./",
   "./index.html",
