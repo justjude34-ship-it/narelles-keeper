@@ -1,4 +1,4 @@
-const CACHE = "narelles-keeper-clean-v1";
+const CACHE = "narelles-keeper-clean-v2";
 const ASSETS = ["./", "./index.html", "./styles.css", "./app.js", "./manifest.json", "./assets/icon.svg"];
 
 self.addEventListener("install", e => {
@@ -13,6 +13,8 @@ self.addEventListener("activate", e => {
 });
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
+  // Never cache or intercept Ara's live replies; app.js falls back locally if offline.
+  if (new URL(e.request.url).pathname.indexOf("/api/") === 0) return;
   e.respondWith(
     fetch(e.request).then(res => {
       const copy = res.clone();

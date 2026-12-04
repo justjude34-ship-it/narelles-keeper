@@ -10,6 +10,9 @@
   let recognition = null;
   let listening = false;
   let voicesReady = false;
+  let araHistory = [];
+  let araRequestId = 0;
+  let araAudio = null;
 
   function load() {
     try { meds = JSON.parse(localStorage.getItem(STORAGE_MEDS) || "[]"); } catch (e) { meds = []; }
@@ -106,11 +109,84 @@
     if (text) { el.textContent = 'You said: "' + text + '"'; el.hidden = false; }
     else el.hidden = true;
   }
-  function showReply(text) {
+  function showReply(text, opts) {
     const el = document.getElementById("ara-reply");
     if (!el) return;
-    if (text) { el.textContent = text; el.hidden = false; speak(text); }
+    if (text) {
+      el.textContent = text;
+      el.hidden = false;
+      if (!(opts && opts.silent)) speak(text);
+    }
     else el.hidden = true;
+  }
+
+  function stopAraAudio() {
+    if (araAudio) {
+      try { araAudio.pause(); } catch (e) {}
+      araAudio = null;
+    }
+  }
+
+  function playAraAudio(b64, type, text) {
+    stopAraAudio();
+    try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
+    let a;
+    try { a = new Audio("data:" + (type || "audio/mpeg") + ";base64," + b64); }
+    catch (e) { speak(text); return; }
+    araAudio = a;
+    a.onplaying = function () { setStatus("Ara is speaking\u2026"); };
+    a.onended = function () { if (araAudio === a) araAudio = null; setStatus("Tap Talk to Ara, then speak."); };
+    a.onerror = function () { if (araAudio === a) { araAudio = null; speak(text); } };
+    const p = a.play();
+    if (p && p.catch) p.catch(function () { if (araAudio === a) { araAudio = null; speak(text); } });
+  }
+
+  function rememberTurn(role, text) {
+    araHistory.push({ role: role, text: String(text || "").slice(0, 400) });
+    if (araHistory.length > 6) araHistory = araHistory.slice(-6);
+  }
+
+  const ARA_OFFLINE_LINE = "I'm right here with you, Narelle. I can't think out loud just now, but I'm listening. You can still say \u201cwhat\u2019s next\u201d or \u201cI took \u2026\u201d.";
+
+  // Free replies: everything that isn't a quick local command goes to /api/ara.
+  // Always shows text. Plays Grok audio if returned, otherwise falls back to
+  // speak() exactly as local replies do. Offline or on any error, a gentle local line.
+  function askAra(text) {
+    const myId = ++araRequestId;
+    if (typeof navigator !== "undefined" && navigator.onLine === false || !window.fetch) {
+      showReply(ARA_OFFLINE_LINE);
+      return;
+    }
+    setStatus("Ara is thinking\u2026");
+    const ctrl = window.AbortController ? new AbortController() : null;
+    const timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 25000);
+    fetch("/api/ara", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      cache: "no-store",
+      signal: ctrl ? ctrl.signal : undefined,
+      body: JSON.stringify({ text: text, history: araHistory, hour: new Date().getHours(), wantAudio: true })
+    }).then(function (r) {
+      if (!r.ok) throw new Error("status " + r.status);
+      return r.json();
+    }).then(function (data) {
+      clearTimeout(timer);
+      if (myId !== araRequestId) return;
+      const reply = (data && typeof data.text === "string" && data.text.trim()) || ARA_OFFLINE_LINE;
+      setStatus("Tap Talk to Ara, then speak.");
+      if (data && data.ok) { rememberTurn("narelle", text); rememberTurn("ara", reply); }
+      if (data && data.audio) {
+        showReply(reply, { silent: true });
+        playAraAudio(data.audio, data.audioType, reply);
+      } else {
+        showReply(reply);
+      }
+    }).catch(function () {
+      clearTimeout(timer);
+      if (myId !== araRequestId) return;
+      setStatus("Tap Talk to Ara, then speak.");
+      showReply(ARA_OFFLINE_LINE);
+    });
   }
 
   function startListening() {
@@ -186,21 +262,30 @@
       return;
     }
 
+    // Short utterances count as "simple"; longer ones go to Ara so she can really listen.
+    const words = lower.split(/\s+/).filter(Boolean).length;
+    const short = words <= 6;
+
     if (/(took|taken|mark|ticked|done)/.test(lower)) {
       const reply = tryMarkTaken(lower);
-      showReply(reply || 'I can mark a dose if you say the medicine name, like "I took vitamin D".');
-      return;
+      if (reply) { showReply(reply); return; }
+      if (short || /(mark|took|taken|ticked)/.test(lower) && /(medicine|meds|tablet|pill|dose)/.test(lower)) {
+        showReply('I can mark a dose if you say the medicine name, like "I took vitamin D".');
+        return;
+      }
     }
 
-    if (/thank/.test(lower)) { showReply("You're so welcome, Narelle. I'm here with you."); return; }
-    if (/(hurt|pain)/.test(lower)) { showReply("I'm sorry you're hurting. Rest when you need to \u2014 I'm right here."); return; }
-    if (/(tired|sad|lonely|worried|anxious)/.test(lower)) { showReply("That sounds hard. You're not alone \u2014 Ara is with you."); return; }
-    if (/(hello|hi ara|good morning|good afternoon|good evening)/.test(lower)) {
-      showReply("Hello, Narelle. It's lovely to hear you. How can I help?");
-      return;
+    if (short) {
+      if (/thank/.test(lower)) { showReply("You're so welcome, Narelle. I'm here with you."); return; }
+      if (/(hurt|pain)/.test(lower)) { showReply("I'm sorry you're hurting. Rest when you need to \u2014 I'm right here."); return; }
+      if (/(tired|sad|lonely|worried|anxious)/.test(lower)) { showReply("That sounds hard. You're not alone \u2014 Ara is with you."); return; }
+      if (/(hello|hi ara|good morning|good afternoon|good evening)/.test(lower)) {
+        showReply("Hello, Narelle. It's lovely to hear you. How can I help?");
+        return;
+      }
     }
 
-    showReply('I heard you. Try "what\'s next", "I took \u2026", or "go to medicines". I\'m here.');
+    askAra(text);
   }
 
   function tryMarkTaken(lower) {
@@ -351,7 +436,7 @@
   }
 
   function escapeHtml(s) {
-    return String(s || "").replace(/[&<>"']/g, c => ({ "&": "&", "<": "<", ">": ">", '"': """, "'": "&#39;" }[c]));
+    return String(s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   }
 
   function showPanel(name) {
@@ -433,6 +518,7 @@
       b.addEventListener("click", () => showPanel(b.dataset.panel));
     });
     document.getElementById("btn-talk").addEventListener("click", function () {
+      stopAraAudio();
       speak("Hello, Narelle. I'm listening.");
       startListening();
     });
