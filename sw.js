@@ -1,4 +1,4 @@
-const CACHE = "narelles-keeper-v30";
+const CACHE = "narelles-keeper-v31";
 const ASSETS = [
   "./",
   "./index.html",
@@ -9,6 +9,7 @@ const ASSETS = [
   "./assets/nk-p2.js",
   "./assets/nk-p3.js",
   "./assets/nk-ara-text.js",
+  "./assets/nk-ara-free.js",
   "./assets/nk-hero.js",
   "./manifest.json",
   "./assets/icon.svg",
@@ -27,6 +28,8 @@ self.addEventListener("activate", function (e) {
 });
 self.addEventListener("fetch", function (e) {
   if (e.request.method !== "GET") return;
+  // Never cache or intercept Ara's live replies; the app falls back locally.
+  if (new URL(e.request.url).pathname.indexOf("/api/") === 0) return;
   var accept = e.request.headers.get("accept") || "";
   var isNav = e.request.mode === "navigate" || accept.indexOf("text/html") !== -1;
   if (isNav) {
