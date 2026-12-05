@@ -77,6 +77,25 @@
   function persist(list) {
     try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {}
   }
+  function hexToHsl(hex) {
+    var r = parseInt(hex.slice(1, 3), 16) / 255,
+        g = parseInt(hex.slice(3, 5), 16) / 255,
+        b = parseInt(hex.slice(5, 7), 16) / 255,
+        max = Math.max(r, g, b), min = Math.min(r, g, b),
+        h = 0, sat = 0, l = (max + min) / 2, d = max - min;
+    if (d) {
+      sat = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      h = max === r ? ((g - b) / d + (g < b ? 6 : 0)) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+      h *= 60;
+    }
+    return [h, sat * 100, l * 100];
+  }
+  // A deeper, still-pastel fill of the same hue, for a taken dose button with dark text.
+  function deepen(hex) {
+    if (!validHex(hex)) return "#7ec8f0";
+    var v = hexToHsl(hex);
+    return hsl(Math.round(v[0]), Math.min(68, Math.max(42, v[1] + 4)), Math.max(60, Math.min(68, v[2] - 16)));
+  }
   function paint(el, med, list) {
     try {
       if (ensure(list)) persist(list);
@@ -84,8 +103,9 @@
       if (!validHex(c)) return;
       el.style.setProperty("--med-c", c);
       el.style.setProperty("--med-soft", c + "1c");
+      el.style.setProperty("--med-deep", deepen(c));
       el.setAttribute("data-med-colour", norm(c));
     } catch (e) {}
   }
-  window.NKColours = { paint: paint, ensure: ensure, colourAt: colourAt, base: BASE.length };
+  window.NKColours = { paint: paint, ensure: ensure, colourAt: colourAt, deepen: deepen, base: BASE.length };
 }();

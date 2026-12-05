@@ -279,3 +279,37 @@
 }
 .med-card[data-med-colour] .dose-time{color:var(--med-c);}
 .med-card[data-med-colour] .dose-row{border-top-color:var(--med-soft);}
+
+/* Dose time is itself the taken-toggle (no checkbox / tick) */
+.dose-row{display:flex;padding:0.45rem 0;border-top:1px solid rgba(126,200,240,0.15);gap:0;}
+.dose-btn{
+  appearance:none;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:0.75rem;
+  width:100%;
+  min-height:3.75rem;
+  padding:0.85rem 1.2rem;
+  border-radius:1.25rem;
+  border:2px solid var(--med-c,var(--blue));
+  background:rgba(0,0,0,0.18);
+  color:var(--med-c,var(--blue-light));
+  font:inherit;
+  font-size:1.15rem;
+  font-weight:600;
+  cursor:pointer;
+  text-align:left;
+  -webkit-tap-highlight-color:transparent;
+  transition:background 0.2s,color 0.2s,box-shadow 0.2s,border-color 0.2s;
+}
+.dose-btn .dose-time{color:inherit;font-size:1.2rem;font-weight:600;font-variant-numeric:tabular-nums;}
+.dose-btn .dose-taken-word{font-size:0.95rem;font-weight:600;letter-spacing:0.02em;min-width:3.4rem;text-align:right;}
+.dose-btn.is-taken,.dose-btn[aria-pressed="true"]{
+  background:var(--med-deep,var(--blue));
+  border-color:var(--med-deep,var(--blue));
+  color:#05060a;
+  box-shadow:0 0 1.1rem var(--med-c,rgba(126,200,240,0.55));
+}
+.med-card[data-med-colour] .dose-row{border-top-color:var(--med-soft);}
+.med-card[data-med-colour] .dose-btn .dose-time{color:inherit;}
