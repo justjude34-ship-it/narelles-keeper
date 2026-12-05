@@ -260,3 +260,22 @@
   box-shadow:0 0 0 4px rgba(126,200,240,0.4);
 }
 .hero-video,.hero-sound-btn,#btn-hero-mute,.mute-btn{display:none!important;}
+
+/* Per-medicine pastel colour (set by assets/nk-colours.js via --med-c / --med-soft) */
+.med-card[data-med-colour]{
+  border-left:5px solid var(--med-c);
+  background:linear-gradient(135deg,var(--med-soft),rgba(255,255,255,0.05) 70%);
+}
+.med-card[data-med-colour] .med-name::before{
+  content:"";
+  display:inline-block;
+  width:0.8rem;
+  height:0.8rem;
+  margin-right:0.55rem;
+  border-radius:50%;
+  background:var(--med-c);
+  box-shadow:0 0 0.6rem var(--med-soft);
+  vertical-align:0.05em;
+}
+.med-card[data-med-colour] .dose-time{color:var(--med-c);}
+.med-card[data-med-colour] .dose-row{border-top-color:var(--med-soft);}

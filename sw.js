@@ -1,9 +1,10 @@
-const CACHE = "narelles-keeper-v30";
+const CACHE = "narelles-keeper-v31";
 const ASSETS = [
   "./",
   "./index.html",
   "./styles.css",
   "./app.js",
+  "./assets/nk-colours.js",
   "./assets/nk-p0.js",
   "./assets/nk-p1.js",
   "./assets/nk-p2.js",
