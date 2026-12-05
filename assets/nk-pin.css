@@ -1,0 +1,42 @@
+/* Narelle's Keeper — PIN lock. Black, lotus-blue, very large touch targets. */
+#nk-pin-lock{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;background:#05060a;color:#f7f8fb;overflow-y:auto;padding:max(1rem,env(safe-area-inset-top)) 1rem max(1rem,env(safe-area-inset-bottom));font-family:"Segoe UI",system-ui,-apple-system,sans-serif;animation:nkPinFade .4s ease}
+#nk-pin-lock[hidden],#nk-pin-sheet[hidden]{display:none!important}
+.nk-pin-col{width:100%;max-width:22rem;margin:auto;display:flex;flex-direction:column;align-items:center;text-align:center}
+.nk-pin-lotus{width:5rem;height:5rem;border-radius:50%;object-fit:cover;border:1px solid rgba(126,200,240,.35);box-shadow:0 0 2.25rem rgba(126,200,240,.22);margin:0 0 .9rem}
+.nk-pin-lotus[hidden]{display:none}
+.nk-pin-title{margin:0 0 .3rem;font-size:1.65rem;font-weight:600;line-height:1.2;color:#fff;letter-spacing:-.01em}
+.nk-pin-sub{margin:0 0 1.1rem;font-size:1.2rem;line-height:1.35;color:#b9e4ff}
+.nk-pin-dots{display:flex;gap:1.15rem;justify-content:center;margin:0 0 .6rem}
+.nk-pin-dots i{display:block;width:1.6rem;height:1.6rem;border-radius:50%;border:2px solid #7ec8f0;background:transparent;transition:background .15s,box-shadow .15s}
+.nk-pin-dots i.on{background:#b9e4ff;border-color:#b9e4ff;box-shadow:0 0 .9rem rgba(185,228,255,.55)}
+.nk-pin-dots.nk-shake{animation:nkPinShake .45s ease}
+.nk-pin-note{min-height:1.6rem;margin:0 0 .6rem;font-size:1.1rem;line-height:1.4;color:#b8c0c8}
+.nk-pin-note.is-wrong,.nk-pin-note.is-pause{color:#b9e4ff}
+.nk-pin-note.is-ok{color:#7ec8f0}
+.nk-pin-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.nk-pin-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:.8rem;width:100%;max-width:19rem}
+.nk-pin-pad.is-busy,.nk-pin-pad.is-waiting{opacity:.45;pointer-events:none}
+.nk-pin-key{appearance:none;font:inherit;font-size:2rem;font-weight:600;min-height:4.75rem;min-width:4.5rem;border-radius:999px;border:1px solid rgba(126,200,240,.4);background:rgba(255,255,255,.06);color:#f7f8fb;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:background .12s,color .12s,transform .12s}
+.nk-pin-key:active{background:#7ec8f0;color:#05060a;transform:scale(.97)}
+.nk-pin-key:focus-visible{outline:3px solid #b9e4ff;outline-offset:2px}
+.nk-pin-del{font-size:1.7rem;color:#b9e4ff}
+.nk-pin-gap{display:block}
+.nk-pin-cancel{appearance:none;font:inherit;font-size:1.15rem;font-weight:600;min-height:3.5rem;padding:.6rem 2rem;margin-top:1rem;border-radius:999px;border:1px solid rgba(126,200,240,.4);background:transparent;color:#b9e4ff;cursor:pointer}
+.nk-pin-cancel[hidden]{display:none}
+.nk-pin-forgot{margin:1.25rem 0 0;font-size:.98rem;line-height:1.45;color:#b8c0c8;max-width:19rem}
+.nk-pin-forgot[hidden]{display:none}
+/* quiet entry points */
+.nk-pin-brand{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.nk-pin-linkwrap{margin:1.75rem 0 .5rem;text-align:center}
+.nk-pin-link{appearance:none;font:inherit;font-size:.95rem;min-height:3rem;padding:.5rem 1.25rem;border:0;background:transparent;color:#b8c0c8;opacity:.75;text-decoration:underline;text-underline-offset:.25em;cursor:pointer}
+.nk-pin-link:hover,.nk-pin-link:focus-visible{color:#b9e4ff;opacity:1;outline:none}
+#nk-pin-sheet{position:fixed;inset:0;z-index:10001;display:flex;align-items:flex-end;justify-content:center;background:rgba(5,6,10,.72)}
+.nk-sheet-card{width:100%;max-width:28rem;padding:1.4rem 1.25rem max(1.4rem,env(safe-area-inset-bottom));background:#0b0d12;border:1px solid rgba(126,200,240,.22);border-radius:1.5rem 1.5rem 0 0;color:#f7f8fb;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;display:flex;flex-direction:column;gap:.8rem}
+.nk-sheet-card h2{margin:0 0 .2rem;font-size:1.3rem;color:#b9e4ff;font-weight:600}
+.nk-sheet-btn,.nk-sheet-close{appearance:none;font:inherit;font-size:1.2rem;font-weight:600;min-height:3.75rem;border-radius:999px;cursor:pointer}
+.nk-sheet-btn{border:0;background:#7ec8f0;color:#05060a}
+.nk-sheet-close{border:1px solid rgba(126,200,240,.4);background:transparent;color:#b9e4ff}
+@keyframes nkPinFade{from{opacity:0}to{opacity:1}}
+@keyframes nkPinShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-.7rem)}40%{transform:translateX(.7rem)}60%{transform:translateX(-.45rem)}80%{transform:translateX(.45rem)}}
+@media (prefers-reduced-motion:reduce){#nk-pin-lock{animation:none}.nk-pin-dots.nk-shake{animation:none}}
+@media (max-height:640px){.nk-pin-lotus{display:none}.nk-pin-key{min-height:4.5rem}}
